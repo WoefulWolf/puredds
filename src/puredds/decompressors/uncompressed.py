@@ -242,7 +242,7 @@ class UncompressedDecompressor(TextureDecompressor):
         g_bits = (pixels >> 11) & 0x7FF
         b_bits = (pixels >> 22) & 0x3FF
 
-        # Decode 11-bit float (6 exponent, 5 mantissa)
+        # Decode 11-bit float (5 exponent, 6 mantissa)
         r = self._decode_float11(r_bits)
         g = self._decode_float11(g_bits)
 
@@ -307,24 +307,24 @@ class UncompressedDecompressor(TextureDecompressor):
 
     @staticmethod
     def _decode_float11(bits: np.ndarray) -> np.ndarray:
-        """Decode 11-bit unsigned float (6-bit exponent, 5-bit mantissa)"""
-        exponent = (bits >> 5) & 0x3F
-        mantissa = bits & 0x1F
+        """Decode 11-bit unsigned float (5-bit exponent, 6-bit mantissa)"""
+        exponent = (bits >> 6) & 0x1F
+        mantissa = bits & 0x3F
 
         # Handle special cases
         result = np.zeros_like(bits, dtype=np.float32)
 
         # Normal numbers
-        mask = (exponent != 0) & (exponent != 0x3F)
-        result[mask] = np.ldexp((mantissa[mask] / 32.0 + 1.0).astype(np.float32),
-                                (exponent[mask] - 31).astype(np.int32))
+        mask = (exponent != 0) & (exponent != 0x1F)
+        result[mask] = np.ldexp((mantissa[mask] / 64.0 + 1.0).astype(np.float32),
+                                (exponent[mask] - 15).astype(np.int32))
 
         # Subnormal numbers
         mask = (exponent == 0) & (mantissa != 0)
-        result[mask] = np.ldexp((mantissa[mask] / 32.0).astype(np.float32), -30)
+        result[mask] = np.ldexp((mantissa[mask] / 64.0).astype(np.float32), -14)
 
-        # Infinity/NaN (exponent == 0x3F) - clamp to 1.0
-        mask = (exponent == 0x3F)
+        # Infinity/NaN (exponent == 0x1F) - clamp to 1.0
+        mask = (exponent == 0x1F)
         result[mask] = 1.0
 
         return result
