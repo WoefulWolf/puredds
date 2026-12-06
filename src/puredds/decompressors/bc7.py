@@ -1,6 +1,6 @@
 """BC7 texture decompressor"""
 import numpy as np
-from numba import jit
+from .._jit import jit, kernel
 from .base import TextureDecompressor
 
 
@@ -822,6 +822,9 @@ class BC7Decompressor(TextureDecompressor):
         output = np.zeros((height, width, 4), dtype=np.uint8)
 
         # Process all blocks using JIT-compiled function
-        _process_blocks_jit(blocks, output, blocks_x, blocks_y, width, height)
+        _process_blocks(blocks, output, blocks_x, blocks_y, width, height)
 
         return output
+
+
+_process_blocks = kernel("bc7", _process_blocks_jit)

@@ -1,5 +1,7 @@
 [build-system]
-requires = ["setuptools>=61.0", "wheel"]
+# numba is pinned because numba.pycc is pending deprecation. imageio is needed
+# because setup.py imports puredds.
+requires = ["setuptools>=61.0", "wheel", "numba==0.62.1", "imageio"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -51,3 +53,12 @@ package-dir = {"" = "src"}
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.cibuildwheel]
+build = [
+    "cp311-win_amd64", "cp313-win_amd64",
+    "cp311-manylinux_x86_64", "cp313-manylinux_x86_64",
+    "cp311-macosx_arm64", "cp313-macosx_arm64",
+]
+test-requires = ["pytest"]
+test-command = "pytest {project}/tests"

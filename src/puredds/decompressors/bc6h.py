@@ -1,6 +1,6 @@
 """BC6H texture decompressor"""
 import numpy as np
-from numba import jit
+from .._jit import jit, kernel
 from .base import TextureDecompressor
 
 
@@ -708,6 +708,9 @@ class BC6HDecompressor(TextureDecompressor):
         blocks = np.frombuffer(data[:num_blocks * 16], dtype=np.uint8).reshape(-1, 16)
         output = np.zeros((height, width, 3), dtype=np.float32)
 
-        _process_blocks_jit(blocks, output, blocks_x, blocks_y, width, height, self.signed)
+        _process_blocks(blocks, output, blocks_x, blocks_y, width, height, self.signed)
 
         return output
+
+
+_process_blocks = kernel("bc6h", _process_blocks_jit)
